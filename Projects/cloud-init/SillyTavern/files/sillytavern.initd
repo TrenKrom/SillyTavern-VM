@@ -1,0 +1,71 @@
+#!/sbin/openrc-run
+
+name="${RC_SVCNAME}"
+directory='/home/alpine/SillyTavern'
+command='/usr/bin/node'
+command_args='server.js'
+command_user="alpine"
+command_background='true'
+extra_started_commands='liveupdate'
+extra_stopped_commands='init update'
+pidfile="/run/${name}.pid"
+output_log="/var/log/${name}.log"
+
+_runasuser(){
+	test "${#}" -eq 1 && su -c "${@}" "${command_user}" > /dev/null 2>&1
+}
+
+_git-clone(){
+	_runasuser "git clone https://github.com/SillyTavern/SillyTavern.git --branch release ${directory}"
+}
+
+_git-rev-parse(){
+	_runasuser "git -C ${directory} rev-parse --is-inside-work-tree"
+}
+
+_git-pull(){
+	_runasuser "git -C ${directory} pull"
+}
+
+_npm-install(){
+	_runasuser "npm --prefix ${directory} install --no-save --no-audit --no-fund --loglevel=error --no-progress --omit=dev --ignore-scripts"
+}
+
+init(){
+	ebegin "Initializing ${name}"
+	if _git-rev-parse; then
+		ewarn 'Repo already exists'
+		eend 0
+	elif ! _git-clone; then
+		eend 1 'git failed to clone the repo'
+	elif ! _npm-install; then
+		eend 1 'npm failed to install dependencies'
+	else
+		eend 0
+	fi
+}
+
+update(){
+	ebegin "Updating ${name}"
+	if ! _git-rev-parse; then
+		eend 1 'Repo does not exist'
+	elif ! _git-pull; then
+		eend 1 'git failed to pull the repo'
+	elif ! _npm-install; then
+		eend 1 'npm failed to install dependencies'
+	else
+		eend 0
+	fi
+}
+
+liveupdate(){
+	ebegin "Live updating ${name}"
+	stop
+	update
+	start
+	eend $?
+}
+
+depend(){
+	need net
+}

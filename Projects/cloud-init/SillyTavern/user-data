@@ -1,0 +1,35 @@
+#cloud-config
+timezone: America/Chicago
+locale: en_US
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - npm
+ssh_authorized_keys:
+  - null
+write_files:
+  - path: /etc/ssh/sshd_config.d/custom.conf
+    source:
+      uri: http://10.0.2.2:8888/SillyTavern/files/sshd.conf
+    owner: root:root
+    permissions: 0644
+  - path: /etc/init.d/sillytavern
+    source:
+      uri: http://10.0.2.2:8888/SillyTavern/files/sillytavern.initd
+    owner: root:root
+    permissions: 0755
+  - path: /etc/conf.d/sillytavern
+    source:
+      uri: http://10.0.2.2:8888/SillyTavern/files/sillytavern.confd
+    owner: root:root
+    permissions: 0644
+  - path: /var/log/sillytavern.log
+    owner: alpine:alpine
+    permissions: 0640
+runcmd:
+  - [ rc-update, add, sillytavern, default ]
+  - [ rc-service, sillytavern, init ]
+  - [ rc-service, sillytavern, start ]
+  - [ sed, -i, -r, -e, 's@^(GRUB_TIMEOUT=)[0-9]+@\10@', /etc/default/grub ]
+  - [ grub-mkconfig, -o, /boot/grub/grub.cfg ]

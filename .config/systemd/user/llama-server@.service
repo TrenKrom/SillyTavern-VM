@@ -1,0 +1,57 @@
+# llama.cpp systemd user-level service
+
+# This unit should be placed in `$HOME/.config/systemd/user/` or `$XDG_CONFIG_HOME/systemd/user/`
+# Model presets will be copied from `$HOME/.cache/llama.cpp/config.ini` or `$XDG_CACHE_HOME/llama.cpp/config.ini` and read from the credentials directory
+
+# `ImportCredential=` will look for individual credential files from `$XDG_CONFIG_HOME/credstore/` or `$XDG_CONFIG_HOME/credstore.encrypted/`
+
+# API keys can be optionally enabled by uncommenting the `--api-key-file` line under `ExecStart=` and a valid `api_keys.txt` credential
+# TLS can be optionally enabled by uncommenting the `--ssl-key-file` and `--ssl-cert-file` lines under `ExecStart=` and valid `tls.key`/`tls.crt` credentials
+
+# To securely generate one or more API keys for an encrypted credential directly inside a user service file, use the following command (systemd 256 >=):
+# `systemd-creds --user encrypt --pretty --name api_keys.txt --with-key host <(python -c 'from secrets import token_urlsafe as a; [print(a(32)) for i in range(1)]') -`
+
+# To securely generate one or more API keys for an encrypted credential in `$XDG_CONFIG_HOME/credstore.encrypted/`, use the following command:
+# `systemd-creds --user encrypt --with-key host <(python -c 'from secrets import token_urlsafe as a; [print(a(32)) for i in range(1)]') "$XDG_CONFIG_HOME/credstore.encrypted/api_keys.txt"`
+
+[Unit]
+Description=Llama Server (router mode, port %I)
+Documentation=https://github.com/ggml-org/llama.cpp
+StartLimitIntervalSec=10s
+StartLimitBurst=3
+After=network.target
+
+[Service]
+LoadCredential=config.ini:%C/llama.cpp/config.ini
+ImportCredential=tls.key
+ImportCredential=tls.crt
+ImportCredential=api_keys.txt
+
+NoNewPrivileges=yes
+MemoryDenyWriteExecute=yes
+
+WorkingDirectory=/var/empty
+Type=simple
+ExecStart=/usr/bin/llama-server \
+	--log-verbosity 3 \
+	--no-log-timestamps \
+	--no-log-prefix \
+	--webui \
+	--webui-mcp-proxy \
+	--tools all \
+	--host 0.0.0.0 \
+	--port %i \
+	--api-key-file %d/api_keys.txt \
+#	--ssl-key-file %d/tls.key \
+#	--ssl-cert-file %d/tls.crt \
+	--models-preset %d/config.ini \
+	--models-max 1
+Restart=on-failure
+RestartSec=100ms
+RestartMode=normal
+KillSignal=SIGTERM
+TimeoutStartSec=90
+TimeoutStopSec=90
+
+[Install]
+WantedBy=default.target
