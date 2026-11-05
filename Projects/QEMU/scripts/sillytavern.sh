@@ -6,7 +6,7 @@ NETCAT_EXEC='/usr/bin/busybox nc'
 SSH_EXEC='/usr/bin/ssh'
 
 BASE_DIR="${XDG_PROJECTS_DIR:-${HOME}/Projects}/QEMU/images"
-BASE_FILE='generic_alpine-3.24.1-x86_64-uefi-cloudinit-r0.qcow2'
+BASE_FILE='alpine-3.24.3-x86_64-cloudinit-r0.qcow2'
 BASE_PATH="${BASE_DIR}/${BASE_FILE}"
 
 IMG_DIR="${XDG_PROJECTS_DIR:-${HOME}/Projects}/QEMU/overlays"
