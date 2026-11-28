@@ -22,6 +22,8 @@ StartLimitBurst=3
 After=network.target
 
 [Service]
+#User=1000
+#Group=1000
 ImportCredential=config.ini
 ImportCredential=tls.key
 ImportCredential=tls.crt
@@ -38,7 +40,7 @@ ExecStart=/usr/bin/llama-server \
 	--no-log-prefix \
 	--webui \
 	--webui-mcp-proxy \
-#	--tools all \
+	--tools all \
 	--host 0.0.0.0 \
 	--port %i \
 	--api-key-file %d/api_keys.txt \
